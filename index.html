@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Эпитеты</title>
+  <title>Я</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,14 +23,25 @@
       padding: 6% 7%;
     }
 
+    .big-ya {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 96px;
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+      margin-bottom: 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+
     .feed-wrap {
       position: relative;
       width: 100%;
-      height: 88%;
+      height: 132px;
       overflow: hidden;
       pointer-events: none;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
     }
 
     .feed-line {
@@ -50,6 +61,7 @@
 </head>
 <body>
   <div class="screen">
+    <div class="big-ya">Я</div>
     <div class="feed-wrap" id="feed"></div>
   </div>
 
@@ -94,7 +106,7 @@
       ];
 
       const feedEl = document.getElementById('feed');
-      const VISIBLE_LINES = 9;
+      const VISIBLE_LINES = 3;
       const lineEls = Array.from({ length: VISIBLE_LINES }, () => {
         const el = document.createElement('div');
         el.className = 'feed-line';
@@ -108,17 +120,17 @@
       let dragging = false;
 
       function updateFeed() {
-        const hFeed = feedEl.clientHeight || 360;
-        const step = hFeed / (VISIBLE_LINES - 1);
+        const hFeed = feedEl.clientHeight || 132;
+        const step = hFeed / VISIBLE_LINES;
         const total = LINES.length;
         const baseIdx = Math.floor(scrollPos);
         const frac = scrollPos - baseIdx;
 
         for (let i = 0; i < VISIBLE_LINES; i++) {
           const itemIdx = ((baseIdx + i) % total + total) % total;
-          const y = (i - frac) * step;
-          const norm = y / hFeed;
-          const alpha = norm < 0.16 ? norm / 0.16 : norm > 0.84 ? (1 - norm) / 0.16 : 1;
+          const y = (i - frac) * step + step * 0.15;
+          const norm = (y + step * 0.35) / hFeed;
+          const alpha = norm < 0.25 ? norm / 0.25 : norm > 0.75 ? (1 - norm) / 0.25 : 1;
           const el = lineEls[i];
           el.textContent = LINES[itemIdx];
           el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
