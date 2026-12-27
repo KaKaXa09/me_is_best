@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Mini App</title>
+  <title>Я считаю ты</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,215 +12,39 @@
       background: #06050a;
       touch-action: none;
     }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8% 7%;
+    }
+
+    .header {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      color: rgba(255, 195, 208, 0.78);
+      margin-bottom: 18px;
+      text-align: center;
+      pointer-events: none;
+    }
 
     .feed-wrap {
-      position: fixed;
-      left: 7%; right: 7%; top: 10%; bottom: 10%;
+      position: relative;
+      width: 100%;
+      flex: 1;
+      max-height: 76%;
       overflow: hidden;
       pointer-events: none;
       -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
       mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
     }
+
     .feed-line {
       position: absolute;
-      left: 0; right: 0;
-      text-align: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 13px;
-      line-height: 1.45;
-      color: #ffd6e0;
-      text-shadow: 0 0 12px rgba(255, 64, 112, 0.45);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      will-change: transform, opacity;
-    }
-  </style>
-</head>
-<body>
-  <canvas id="c"></canvas>
-  <div class="feed-wrap" id="feed"></div>
-
-  <script>
-    try {
-      const tg = window.Telegram?.WebApp;
-      if (tg) {
-        tg.ready();
-        tg.expand();
-        tg.disableVerticalSwipes?.();
-        tg.setHeaderColor?.('#06050a');
-        tg.setBackgroundColor?.('#06050a');
-      }
-
-      const LINES = [
-        'великий', 'неубиваемый', 'красивый', 'элегантный', 'умный', 'обаятельный',
-        'добрый', 'вдумчивый', 'сильный', 'смелый', 'творческий', 'блестящий',
-        'нежный', 'скромный', 'щедрый', 'страстный', 'мудрый', 'весёлый',
-        'верный', 'надёжный', 'грациозный', 'сияющий', 'спокойный', 'уверенный в себе',
-        'тёплый', 'сострадательный', 'остроумный', 'предприимчивый', 'уважительный',
-        'искренний', 'притягательный', 'красноречивый', 'чуткий', 'вдохновляющий',
-        'честный', 'терпеливый', 'внимательный', 'поднимающий настроение', 'стильный',
-        'дружелюбный', 'амбициозный', 'интуитивный', 'талантливый', 'поддерживающий',
-        'обоснованный', 'решительный', 'харизматичный', 'экстраординарный',
-        'заслуживающий доверия', 'благородный', 'проницательный', 'новаторский',
-        'утончённый', 'тактичный', 'уравновешенный', 'открытый', 'сдержанный',
-        'с богатым воображением', 'оптимистичный', 'добродетельный', 'с благородным сердцем',
-        'сообразительный', 'глубокий', 'философский', 'бесстрашный', 'экспрессивный',
-        'эмоционально развитый', 'находчивый', 'восхитительный', 'обворожительный',
-        'бескорыстный', 'целеустремлённый', 'напористый', 'аутентичный', 'яркий',
-        'игривый', 'наблюдательный', 'умелый', 'великодушный', 'практичный',
-        'успокаивающий', 'с мудрым сердцем', 'полный энтузиазма', 'стойкий',
-        'с хорошими манерами', 'зрелый', 'со вкусом', 'радостный', 'понимающий',
-        'с блестящим умом', 'ободряющий', 'всесторонне развитый', 'динамичный',
-        'лучезарный', 'энергичный', 'одухотворённый', 'с сияющим сердцем',
-        'с творческой душой', 'стремящийся к справедливости', 'с возвышенным мышлением',
-        'настойчивый', 'преданный', 'ангельский', 'приземлённый', 'с золотым сердцем',
-        'с мягким духом', 'с мужественным сердцем', 'вежливый', 'гармоничный',
-        'с прекрасной душой', 'покладистый', 'с успокаивающим голосом',
-        'эмоционально сильный', 'защищающий', 'с мудрыми глазами', 'любящий',
-        'безмятежный', 'с выразительными глазами', 'незабываемый владыка'
-      ];
-
-      const feedEl = document.getElementById('feed');
-      const VISIBLE_LINES = 9;
-      const lineEls = Array.from({ length: VISIBLE_LINES }, () => {
-        const el = document.createElement('div');
-        el.className = 'feed-line';
-        feedEl.appendChild(el);
-        return el;
-      });
-
-      let scrollPos = 0;
-      let scrollVel = 0.012;
-      let lastPointerY = null;
-      let dragging = false;
-
-      function updateFeed() {
-        const hFeed = feedEl.clientHeight || 300;
-        const step = hFeed / (VISIBLE_LINES - 1);
-        const total = LINES.length;
-        const baseIdx = Math.floor(scrollPos);
-        const frac = scrollPos - baseIdx;
-
-        for (let i = 0; i < VISIBLE_LINES; i++) {
-          const itemIdx = ((baseIdx + i) % total + total) % total;
-          const y = (i - frac) * step;
-          const norm = y / hFeed;
-          const alpha = norm < 0.16 ? norm / 0.16 : norm > 0.84 ? (1 - norm) / 0.16 : 1;
-          const el = lineEls[i];
-          el.textContent = `${String(itemIdx + 1).padStart(3, '0')} · ${LINES[itemIdx]}`;
-          el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-          el.style.opacity = Math.max(0, Math.min(1, alpha)).toFixed(3);
-        }
-      }
-
-      addEventListener('pointerdown', e => {
-        dragging = true;
-        lastPointerY = e.clientY;
-      });
-      addEventListener('pointermove', e => {
-        if (!dragging || lastPointerY === null) return;
-        const dy = lastPointerY - e.clientY;
-        scrollPos += dy * 0.04;
-        scrollVel = dy * 0.0035;
-        lastPointerY = e.clientY;
-      });
-      addEventListener('pointerup', () => {
-        dragging = false;
-        lastPointerY = null;
-      });
-      addEventListener('wheel', e => {
-        scrollPos += e.deltaY * 0.006;
-        scrollVel = e.deltaY * 0.0004;
-      }, { passive: true });
-
-      const canvas = document.getElementById('c');
-      const ctx = canvas.getContext('2d');
-      let w = 0, h = 0, dpr = 1;
-
-      function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = canvas.width = Math.max(1, Math.floor(innerWidth * dpr));
-        h = canvas.height = Math.max(1, Math.floor(innerHeight * dpr));
-      }
-      addEventListener('resize', resize);
-      resize();
-
-      function traceHeartPath(c, x, y, s) {
-        c.beginPath();
-        c.moveTo(x, y + s * 0.35);
-        c.bezierCurveTo(x - s * 0.95, y - s * 0.35, x - s * 0.95, y - s * 1.15, x, y - s * 0.45);
-        c.bezierCurveTo(x + s * 0.95, y - s * 1.15, x + s * 0.95, y - s * 0.35, x, y + s * 0.35);
-        c.closePath();
-      }
-
-      const RAIN_COUNT = 10;
-      const TRAIL_LEN = 48;
-
-      function makeRainDrop(randomY = false) {
-        const size = (3.4 + Math.random() * 2.4) * dpr;
-        const speed = (2.4 + Math.random() * 3.1) * dpr;
-        const x = Math.random() * w;
-        const y = randomY ? Math.random() * h : -size * 3 - Math.random() * 140 * dpr;
-        const trail = Array.from({ length: TRAIL_LEN }, (_, k) => ({ x, y: y - k * speed * 1.15 }));
-        return {
-          x, y,
-          vx: (Math.random() - 0.5) * 0.4 * dpr,
-          vy: speed,
-          size,
-          alpha: 0.56 + Math.random() * 0.28,
-          hue: 344 + Math.random() * 14,
-          sway: Math.random() * Math.PI * 2,
-          trail
-        };
-      }
-
-      const rain = Array.from({ length: RAIN_COUNT }, () => makeRainDrop(true));
-
-      function render() {
-        scrollPos += scrollVel;
-        scrollVel *= 0.94;
-        if (Math.abs(scrollVel) < 0.004) scrollVel += (0.012 - scrollVel) * 0.05;
-        updateFeed();
-
-        ctx.fillStyle = '#06050a';
-        ctx.fillRect(0, 0, w, h);
-
-        for (let i = 0; i < rain.length; i++) {
-          const d = rain[i];
-          d.sway += 0.03;
-          d.x += d.vx + Math.sin(d.sway) * 0.18 * dpr;
-          d.y += d.vy;
-
-          d.trail.unshift({ x: d.x, y: d.y });
-          if (d.trail.length > TRAIL_LEN) d.trail.pop();
-
-          for (let k = d.trail.length - 1; k >= 1; k -= 4) {
-            const tPos = d.trail[k];
-            const ratio = 1 - k / TRAIL_LEN;
-            const trailSize = d.size * (0.24 + 0.24 * ratio);
-            const trailAlpha = d.alpha * 0.26 * ratio * ratio;
-            traceHeartPath(ctx, tPos.x, tPos.y, trailSize);
-            ctx.fillStyle = `hsla(${d.hue}, 86%, 48%, ${trailAlpha})`;
-            ctx.fill();
-          }
-
-          traceHeartPath(ctx, d.x, d.y, d.size);
-          ctx.fillStyle = `hsla(${d.hue}, 96%, 68%, ${d.alpha})`;
-          ctx.fill();
-
-          if (d.y - d.vy * TRAIL_LEN * 1.4 > h) {
-            rain[i] = makeRainDrop(false);
-          }
-        }
-
-        requestAnimationFrame(render);
-      }
-      requestAnimationFrame(render);
-    } catch (err) {
-      document.body.innerHTML = `<pre style="color:#fda4af;padding:16px;white-space:pre-wrap;">${err}</pre>`;
-    }
-  </script>
-</body>
-</html>
+      left:
