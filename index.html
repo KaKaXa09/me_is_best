@@ -44,3 +44,119 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      will-change: transform, opacity;
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <div class="feed-wrap" id="feed"></div>
+  </div>
+
+  <script>
+    try {
+      const tg = window.Telegram?.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.disableVerticalSwipes?.();
+        tg.setHeaderColor?.('#06050a');
+        tg.setBackgroundColor?.('#06050a');
+      }
+
+      const LINES = [
+        'великий', 'неубиваемый', 'красивый', 'элегантный', 'умный', 'обаятельный',
+        'добрый', 'вдумчивый', 'сильный', 'смелый', 'творческий', 'блестящий',
+        'нежный', 'скромный', 'щедрый', 'страстный', 'мудрый', 'весёлый',
+        'верный', 'надёжный', 'грациозный', 'сияющий', 'спокойный', 'уверенный в себе',
+        'тёплый', 'сострадательный', 'остроумный', 'предприимчивый', 'уважительный',
+        'искренний', 'притягательный', 'красноречивый', 'чуткий', 'вдохновляющий',
+        'честный', 'терпеливый', 'внимательный', 'поднимающий настроение', 'стильный',
+        'дружелюбный', 'амбициозный', 'интуитивный', 'талантливый', 'поддерживающий',
+        'обоснованный', 'решительный', 'харизматичный', 'экстраординарный',
+        'заслуживающий доверия', 'благородный', 'проницательный', 'новаторский',
+        'утончённый', 'тактичный', 'уравновешенный', 'открытый', 'сдержанный',
+        'с богатым воображением', 'оптимистичный', 'добродетельный', 'с благородным сердцем',
+        'сообразительный', 'глубокий', 'философский', 'бесстрашный', 'экспрессивный',
+        'эмоционально развитый', 'находчивый', 'восхитительный', 'обворожительный',
+        'бескорыстный', 'целеустремлённый', 'напористый', 'аутентичный', 'яркий',
+        'игривый', 'наблюдательный', 'умелый', 'великодушный', 'практичный',
+        'успокаивающий', 'с мудрым сердцем', 'полный энтузиазма', 'стойкий',
+        'с хорошими манерами', 'зрелый', 'со вкусом', 'радостный', 'понимающий',
+        'с блестящим умом', 'ободряющий', 'всесторонне развитый', 'динамичный',
+        'лучезарный', 'энергичный', 'одухотворённый', 'с сияющим сердцем',
+        'с творческой душой', 'стремящийся к справедливости', 'с возвышенным мышлением',
+        'настойчивый', 'преданный', 'ангельский', 'приземлённый', 'с золотым сердцем',
+        'с мягким духом', 'с мужественным сердцем', 'вежливый', 'гармоничный',
+        'с прекрасной душой', 'покладистый', 'с успокаивающим голосом',
+        'эмоционально сильный', 'защищающий', 'с мудрыми глазами', 'любящий',
+        'безмятежный', 'с выразительными глазами', 'незабываемый владыка'
+      ];
+
+      const feedEl = document.getElementById('feed');
+      const VISIBLE_LINES = 9;
+      const lineEls = Array.from({ length: VISIBLE_LINES }, () => {
+        const el = document.createElement('div');
+        el.className = 'feed-line';
+        feedEl.appendChild(el);
+        return el;
+      });
+
+      let scrollPos = 0;
+      let scrollVel = 0.012;
+      let lastPointerY = null;
+      let dragging = false;
+
+      function updateFeed() {
+        const hFeed = feedEl.clientHeight || 360;
+        const step = hFeed / (VISIBLE_LINES - 1);
+        const total = LINES.length;
+        const baseIdx = Math.floor(scrollPos);
+        const frac = scrollPos - baseIdx;
+
+        for (let i = 0; i < VISIBLE_LINES; i++) {
+          const itemIdx = ((baseIdx + i) % total + total) % total;
+          const y = (i - frac) * step;
+          const norm = y / hFeed;
+          const alpha = norm < 0.16 ? norm / 0.16 : norm > 0.84 ? (1 - norm) / 0.16 : 1;
+          const el = lineEls[i];
+          el.textContent = LINES[itemIdx];
+          el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+          el.style.opacity = Math.max(0, Math.min(1, alpha)).toFixed(3);
+        }
+      }
+
+      addEventListener('pointerdown', e => {
+        dragging = true;
+        lastPointerY = e.clientY;
+      });
+      addEventListener('pointermove', e => {
+        if (!dragging || lastPointerY === null) return;
+        const dy = lastPointerY - e.clientY;
+        scrollPos += dy * 0.04;
+        scrollVel = dy * 0.0035;
+        lastPointerY = e.clientY;
+      });
+      addEventListener('pointerup', () => {
+        dragging = false;
+        lastPointerY = null;
+      });
+      addEventListener('wheel', e => {
+        scrollPos += e.deltaY * 0.006;
+        scrollVel = e.deltaY * 0.0004;
+      }, { passive: true });
+
+      function render() {
+        scrollPos += scrollVel;
+        scrollVel *= 0.94;
+        if (Math.abs(scrollVel) < 0.004) scrollVel += (0.012 - scrollVel) * 0.05;
+        updateFeed();
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+    } catch (err) {
+      document.body.innerHTML = `<pre style="color:#fff;padding:16px;white-space:pre-wrap;">${err}</pre>`;
+    }
+  </script>
+</body>
+</html>
